@@ -142,6 +142,49 @@ describe('modular loader', () => {
     });
   });
 
+  it('preserves stdin.end when language_server reads host bridge token from stdin (v2.34+)', () => {
+    const originalEnd = vi.fn();
+    const fakeChild = Object.assign(new EventEmitter(), {
+      stdin: { end: originalEnd, write: vi.fn() },
+      stdout: new EventEmitter(),
+      stderr: new EventEmitter(),
+    });
+    const mockChildProcess = {
+      spawn: vi.fn(() => fakeChild),
+    };
+
+    const dependencies: Record<string, unknown> = {
+      child_process: mockChildProcess,
+      electron: {
+        app: { whenReady: () => new Promise(() => {}), getAppPath: () => '/mock/app' },
+        ipcMain: { handle: vi.fn() },
+        session: { defaultSession: { webRequest: { onBeforeRequest: vi.fn() } } },
+      },
+      './proxy': { startProxy: () => Promise.resolve(50999), getProxyPort: () => 50999 },
+      './customModelIpc': { setupCustomModelIpc: vi.fn() },
+      './main.js': vi.fn(),
+    };
+
+    runInNewContext(source, {
+      module: { exports: {} },
+      exports: {},
+      process,
+      Buffer,
+      require: (id: string) => dependencies[id],
+      console: { log: vi.fn(), error: vi.fn() },
+    });
+
+    const proc = (mockChildProcess.spawn as any)('/path/to/language_server', [
+      '--standalone',
+      '--host_bridge_url=http://127.0.0.1:39465',
+      '--read_host_bridge_token_from_stdin',
+    ]);
+
+    proc.stdin.end('secret-token\n\n');
+    expect(originalEnd).toHaveBeenCalledTimes(1);
+    expect(originalEnd).toHaveBeenCalledWith('secret-token\n\n');
+  });
+
   it('intercepts wsl.exe only when disabled and respects buffer/string encoding', async () => {
     const originalExecFile = vi.fn((file, ...args) => {
       const cb = typeof args[args.length - 1] === 'function' ? args[args.length - 1] : null;

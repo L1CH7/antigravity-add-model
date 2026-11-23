@@ -64,10 +64,23 @@ childProcess.spawn = function (command, args, options) {
         console.log('[Loader] Intercepted language_server spawn, redirected endpoints to:', proxyUrl);
         // Execute underlying spawn with patched arguments
         const proc = originalSpawn.call(this, command, patchedArgs, options);
-        // Wrap stdin.end to prevent premature EOF exit when running in daemon mode
-        if (proc.stdin) {
+        // В Antigravity 2.34.0+ токен передаётся в stdin с флагом --read_host_bridge_token_from_stdin
+        // и обязательным EOF через proc.stdin.end(`${token}\n\n`). При наличии этого флага оставляем
+        // штатный stdin.end нетронутым (--persistent_mode=true не даёт LS выйти по EOF).
+        const readsTokenFromStdin = patchedArgs.some((a) => a === '--read_host_bridge_token_from_stdin' || a === '--read_host_bridge_token_from_stdin=true');
+        if (!readsTokenFromStdin && proc.stdin) {
+            const originalWrite = typeof proc.stdin.write === 'function' ? proc.stdin.write.bind(proc.stdin) : null;
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            proc.stdin.end = function () {
+            proc.stdin.end = function (chunk, encoding, cb) {
+                if (originalWrite && chunk !== undefined && typeof chunk !== 'function') {
+                    originalWrite(chunk, typeof encoding === 'string' ? encoding : undefined);
+                }
+                if (typeof chunk === 'function')
+                    chunk();
+                else if (typeof encoding === 'function')
+                    encoding();
+                else if (typeof cb === 'function')
+                    cb();
                 return proc.stdin;
             };
         }
