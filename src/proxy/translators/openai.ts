@@ -573,7 +573,7 @@ export function mapOpenAIToGemini(
     if (choice.message.content) parts.unshift({ text: choice.message.content });
     if (reasoning) parts.unshift({ text: reasoning, thought: true });
     return {
-      candidates: [{ content: { parts, role: 'model' }, finishReason: 'TOOL_CALL', index: 0 }],
+      candidates: [{ content: { parts, role: 'model' }, finishReason: 'STOP', index: 0 }],
       usageMetadata,
     };
   }
@@ -587,7 +587,7 @@ export function mapOpenAIToGemini(
     if (dsml.cleanText) parts.unshift({ text: dsml.cleanText });
     if (reasoning) parts.unshift({ text: reasoning, thought: true });
     return {
-      candidates: [{ content: { parts, role: 'model' }, finishReason: 'TOOL_CALL', index: 0 }],
+      candidates: [{ content: { parts, role: 'model' }, finishReason: 'STOP', index: 0 }],
       usageMetadata,
     };
   }
@@ -630,7 +630,7 @@ function flushOpenAIContext(
     );
     if (remainingText) parts.unshift({ text: remainingText });
     if (inlineReasoning) parts.unshift({ text: inlineReasoning, thought: true });
-    return { content: { parts, role: 'model' }, finishReason: 'TOOL_CALL', index: 0 };
+    return { content: { parts, role: 'model' }, finishReason: 'STOP', index: 0 };
   }
 
   const parts: GeminiPart[] = [];
@@ -660,7 +660,7 @@ export function flushOpenAIStreamRemainder(
     context.accumulatedText = '';
     saveModelReasoning(modelName, context.accumulatedReasoning);
     activeStreamContexts.delete(streamKey);
-    return { content: { parts, role: 'model' }, finishReason: 'TOOL_CALL', index: 0 };
+    return { content: { parts, role: 'model' }, finishReason: 'STOP', index: 0 };
   }
 
   const hasToolCalls = Object.values(context.toolCalls).some((tc) => Boolean(tc.name));
@@ -717,7 +717,7 @@ export function mapOpenAIChunkToGemini(
       saveModelReasoning(modelName, context.accumulatedReasoning);
       activeStreamContexts.delete(streamId);
     }
-    return { content: { parts, role: 'model' }, finishReason: 'TOOL_CALL', index: 0 };
+    return { content: { parts, role: 'model' }, finishReason: 'STOP', index: 0 };
   }
 
   const finishReason = choice.finish_reason;

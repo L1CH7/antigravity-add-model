@@ -974,7 +974,7 @@ describe('provider and configuration contracts', () => {
       .split('\n\n')
       .filter((chunk) => chunk.startsWith('data: '))
       .map((chunk) => JSON.parse(chunk.slice(6)));
-    const toolEvent = events.find((e) => e.candidates?.[0]?.finishReason === 'TOOL_CALL');
+    const toolEvent = events.find((e) => e.candidates?.[0]?.finishReason === 'STOP');
     expect(toolEvent).toBeDefined();
     expect(toolEvent.candidates[0].content.parts).toEqual([
       {
@@ -1048,7 +1048,7 @@ describe('provider and configuration contracts', () => {
       .split('\n\n')
       .filter((chunk) => chunk.startsWith('data: '))
       .map((chunk) => JSON.parse(chunk.slice(6)));
-    const toolEvent = events.find((e) => e.candidates?.[0]?.finishReason === 'TOOL_CALL');
+    const toolEvent = events.find((e) => e.candidates?.[0]?.finishReason === 'STOP');
     expect(toolEvent.candidates[0].content.parts[0].functionCall.args).toEqual({ Path: '/tmp/demo.txt' });
   });
 });

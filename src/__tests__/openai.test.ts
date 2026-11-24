@@ -538,7 +538,7 @@ describe('mapOpenAIToGemini', () => {
       { text: explanation },
       { functionCall: { name: 'write_to_file', args, id: 'retry-write' } },
     ]);
-    expect(result.candidates[0].finishReason).toBe('TOOL_CALL');
+    expect(result.candidates[0].finishReason).toBe('STOP');
   });
 
   it('keeps valid write_to_file arguments within the schema sent to the provider', () => {
@@ -642,7 +642,7 @@ describe('mapOpenAIToGemini', () => {
       usage: { prompt_tokens: 5, completion_tokens: 10, total_tokens: 15 },
     };
     const result = mapOpenAIToGemini(res, 'gpt-4o');
-    expect(result.candidates[0].finishReason).toBe('TOOL_CALL');
+    expect(result.candidates[0].finishReason).toBe('STOP');
     expect(result.candidates[0].content.parts[0].functionCall).toBeDefined();
     expect(result.candidates[0].content.parts[0].functionCall!.name).toBe('search');
   });
@@ -661,7 +661,7 @@ describe('mapOpenAIToGemini', () => {
       usage: { prompt_tokens: 5, completion_tokens: 10, total_tokens: 15 },
     };
     const result = mapOpenAIToGemini(res, 'deepseek-v4');
-    expect(result.candidates[0].finishReason).toBe('TOOL_CALL');
+    expect(result.candidates[0].finishReason).toBe('STOP');
     const fcParts = result.candidates[0].content.parts.filter((p) => p.functionCall);
     expect(fcParts.length).toBeGreaterThan(0);
   });
@@ -742,7 +742,7 @@ describe('mapOpenAIChunkToGemini', () => {
         streamKey,
         schemas,
       );
-      expect(result?.finishReason).toBe('TOOL_CALL');
+      expect(result?.finishReason).toBe('STOP');
       expect(result?.content.parts).toEqual([{ functionCall: { name, args, id: 'fragmented-call' } }]);
       expect(shared.activeStreamContexts.has(streamKey)).toBe(false);
     });
@@ -799,7 +799,7 @@ describe('mapOpenAIChunkToGemini', () => {
       'gpt-4o',
     );
     expect(result).not.toBeNull();
-    expect(result!.finishReason).toBe('TOOL_CALL');
+    expect(result!.finishReason).toBe('STOP');
   });
 
   it('should handle stop finish with pending tool calls', () => {
@@ -885,7 +885,7 @@ describe('mapOpenAIChunkToGemini', () => {
       'deepseek-v4',
       'fw-dsml-key',
     );
-    expect(c2?.finishReason).toBe('TOOL_CALL');
+    expect(c2?.finishReason).toBe('STOP');
     expect(c2?.content.parts).toEqual([
       { text: 'Checking...' },
       { functionCall: { name: 'run_command', args: { CommandLine: 'ls -la' } } },
@@ -927,7 +927,7 @@ describe('mapOpenAIChunkToGemini', () => {
       'deepseek-v4',
       'tc-reason-stream',
     );
-    expect(done?.finishReason).toBe('TOOL_CALL');
+    expect(done?.finishReason).toBe('STOP');
     expect(shared.modelReasoningContent.get('deepseek-v4')).toBe('Need to inspect file first');
   });
 
@@ -950,7 +950,7 @@ describe('mapOpenAIChunkToGemini', () => {
       'gpt-4o',
       'zero-arg-stream',
     );
-    expect(done?.finishReason).toBe('TOOL_CALL');
+    expect(done?.finishReason).toBe('STOP');
     expect(done?.content.parts).toEqual([
       { functionCall: { name: 'list_tabs', args: {}, id: 'call_zero_1' } },
     ]);
@@ -986,7 +986,7 @@ describe('mapOpenAIChunkToGemini', () => {
       'eof-tool-stream',
     );
     const flushed = flushOpenAIStreamRemainder('eof-tool-stream', 'gpt-6.1-sol');
-    expect(flushed?.finishReason).toBe('TOOL_CALL');
+    expect(flushed?.finishReason).toBe('STOP');
     expect(flushed?.content.parts).toEqual([
       {
         functionCall: {
