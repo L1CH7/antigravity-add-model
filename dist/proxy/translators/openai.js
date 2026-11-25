@@ -382,7 +382,7 @@ function mapOpenAIToGemini(openAiRes, modelName, toolSchemas) {
         if (reasoning)
             parts.unshift({ text: reasoning, thought: true });
         return {
-            candidates: [{ content: { parts, role: 'model' }, finishReason: 'TOOL_CALL', index: 0 }],
+            candidates: [{ content: { parts, role: 'model' }, finishReason: 'STOP', index: 0 }],
             usageMetadata,
         };
     }
@@ -395,7 +395,7 @@ function mapOpenAIToGemini(openAiRes, modelName, toolSchemas) {
         if (reasoning)
             parts.unshift({ text: reasoning, thought: true });
         return {
-            candidates: [{ content: { parts, role: 'model' }, finishReason: 'TOOL_CALL', index: 0 }],
+            candidates: [{ content: { parts, role: 'model' }, finishReason: 'STOP', index: 0 }],
             usageMetadata,
         };
     }
@@ -427,7 +427,7 @@ function flushOpenAIContext(context, streamId, modelName, toolSchemas, inlineRea
             parts.unshift({ text: remainingText });
         if (inlineReasoning)
             parts.unshift({ text: inlineReasoning, thought: true });
-        return { content: { parts, role: 'model' }, finishReason: 'TOOL_CALL', index: 0 };
+        return { content: { parts, role: 'model' }, finishReason: 'STOP', index: 0 };
     }
     const parts = [];
     if (inlineReasoning)
@@ -452,7 +452,7 @@ function flushOpenAIStreamRemainder(streamKey, modelName, toolSchemas) {
         context.accumulatedText = '';
         saveModelReasoning(modelName, context.accumulatedReasoning);
         shared_1.activeStreamContexts.delete(streamKey);
-        return { content: { parts, role: 'model' }, finishReason: 'TOOL_CALL', index: 0 };
+        return { content: { parts, role: 'model' }, finishReason: 'STOP', index: 0 };
     }
     const hasToolCalls = Object.values(context.toolCalls).some((tc) => Boolean(tc.name));
     if (!hasToolCalls && !context.accumulatedText) {
@@ -504,7 +504,7 @@ function mapOpenAIChunkToGemini(chunk, modelName, streamKey, toolSchemas) {
             saveModelReasoning(modelName, context.accumulatedReasoning);
             shared_1.activeStreamContexts.delete(streamId);
         }
-        return { content: { parts, role: 'model' }, finishReason: 'TOOL_CALL', index: 0 };
+        return { content: { parts, role: 'model' }, finishReason: 'STOP', index: 0 };
     }
     const finishReason = choice.finish_reason;
     if (finishReason) {
