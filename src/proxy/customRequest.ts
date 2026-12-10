@@ -10,6 +10,7 @@ import { CircuitBreaker } from './circuitBreaker';
 import { applyRequestOptions, GeminiBody, parseRetryAfter, trimContext } from './requestOptions';
 import { DEFAULT_MAX_OUTPUT_TOKENS } from './modelUtils';
 import { activeStreamContexts, modelReasoningContent, modelToolCallIds, stateTimestamps } from './shared';
+import { getUpstreamRequestAgent } from './upstreamAgent';
 import { collectToolSchemas, type ToolSchemas } from './translators/utils';
 import {
   sanitizeTraceHeaders,
@@ -566,7 +567,10 @@ export async function runCustomModelRequest(
                 method: 'POST',
                 headers,
                 rejectUnauthorized: !model.allowUnauthorized,
-                agent: url.protocol === 'https:' ? keepAliveHttpsAgent : keepAliveHttpAgent,
+                agent: getUpstreamRequestAgent(url, {
+                  rejectUnauthorized: !model.allowUnauthorized,
+                  fallbackAgent: url.protocol === 'https:' ? keepAliveHttpsAgent : keepAliveHttpAgent,
+                }),
               },
               resolve,
             );

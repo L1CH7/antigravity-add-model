@@ -41,6 +41,7 @@ const http = __importStar(require("http"));
 const https = __importStar(require("https"));
 const cryptoStore_1 = require("./cryptoStore");
 const modelStore_1 = require("./modelStore");
+const upstreamAgent_1 = require("./proxy/upstreamAgent");
 /**
  * Registers custom model storage and connectivity IPC handlers.
  * Safe to call in any Electron main process environment without overwriting native handlers.
@@ -166,6 +167,7 @@ function setupCustomModelIpc(ipc = electron_1.ipcMain) {
                     path: url.pathname + url.search,
                     timeout: 10000,
                     rejectUnauthorized: !model.allowUnauthorized,
+                    agent: (0, upstreamAgent_1.getUpstreamRequestAgent)(url, { rejectUnauthorized: !model.allowUnauthorized }),
                 };
                 if (model.apiKey && model.apiKey !== 'none') {
                     let key = model.apiKey;

@@ -28,7 +28,7 @@ beforeAll(() => {
   certDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-h2-cert-'));
   const keyPath = path.join(certDir, 'key.pem');
   const certPath = path.join(certDir, 'cert.pem');
-  execFileSync('openssl', [
+  const openSslArgs = [
     'req',
     '-x509',
     '-newkey',
@@ -44,7 +44,19 @@ beforeAll(() => {
     '/CN=127.0.0.1',
     '-addext',
     'subjectAltName=IP:127.0.0.1,DNS:localhost',
-  ]);
+  ];
+  try {
+    execFileSync('openssl', openSslArgs);
+  } catch (err) {
+    if (process.platform !== 'win32' || (err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+    const fallback = [
+      'C:\\Program Files\\Git\\usr\\bin\\openssl.exe',
+      'C:\\Program Files\\Git\\mingw64\\bin\\openssl.exe',
+      'C:\\Program Files (x86)\\Git\\usr\\bin\\openssl.exe',
+    ].find((candidate) => fs.existsSync(candidate));
+    if (!fallback) throw err;
+    execFileSync(fallback, openSslArgs);
+  }
   keyPem = fs.readFileSync(keyPath);
   certPem = fs.readFileSync(certPath);
 });
@@ -378,5 +390,43 @@ describe('googleForwarder', () => {
     expect(res.status).toBe(200);
     const bodyText = await res.text();
     expect(bodyText).toBe('data: {"ok":true}\n\n');
+  });
+
+  it('routes https targets through AG_LS_PROXY HTTP CONNECT when configured', async () => {
+    const connectTargets: string[] = [];
+    const proxyServer = http.createServer();
+    proxyServer.on('connect', (req, clientSocket) => {
+      connectTargets.push(req.url || '');
+      clientSocket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+    });
+    servers.push(proxyServer);
+    await new Promise<void>((resolve) => proxyServer.listen(0, '127.0.0.1', resolve));
+    const proxyPort = (proxyServer.address() as { port: number }).port;
+
+    const prevAgLsProxy = process.env.AG_LS_PROXY;
+    process.env.AG_LS_PROXY = `http://127.0.0.1:${proxyPort}`;
+    try {
+      await expect(
+        fetchGoogleBuffer({
+          targetHost: 'upstream.example',
+          path: '/v1internal:loadCodeAssist',
+          method: 'POST',
+          timeoutMs: 2000,
+        }),
+      ).rejects.toThrow(/Proxy CONNECT failed with HTTP 502/);
+
+      const proxyUrl = await serveProxy('upstream.example');
+      const res = await fetch(`${proxyUrl}/v1internal:loadCodeAssist`, {
+        method: 'POST',
+        body: '{}',
+      });
+      expect(res.status).toBe(500);
+      const errJson = (await res.json()) as { error?: { message?: string } };
+      expect(errJson.error?.message).toContain('Proxy CONNECT failed with HTTP 502');
+      expect(connectTargets).toEqual(['upstream.example:443', 'upstream.example:443']);
+    } finally {
+      if (prevAgLsProxy === undefined) delete process.env.AG_LS_PROXY;
+      else process.env.AG_LS_PROXY = prevAgLsProxy;
+    }
   });
 });

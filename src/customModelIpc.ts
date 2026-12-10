@@ -5,6 +5,7 @@ import * as http from 'http';
 import * as https from 'https';
 import { encryptString, decryptString } from './cryptoStore';
 import { getCustomModelsPath } from './modelStore';
+import { getUpstreamRequestAgent } from './proxy/upstreamAgent';
 
 export interface CustomModelFileEntry {
   name: string;
@@ -161,6 +162,7 @@ export function setupCustomModelIpc(ipc: typeof ipcMain = ipcMain): void {
           path: string;
           timeout: number;
           rejectUnauthorized: boolean;
+          agent?: http.Agent | https.Agent;
           headers?: Record<string, string>;
         }
 
@@ -171,6 +173,7 @@ export function setupCustomModelIpc(ipc: typeof ipcMain = ipcMain): void {
           path: url.pathname + url.search,
           timeout: 10000,
           rejectUnauthorized: !model.allowUnauthorized,
+          agent: getUpstreamRequestAgent(url, { rejectUnauthorized: !model.allowUnauthorized }),
         };
 
         if (model.apiKey && model.apiKey !== 'none') {

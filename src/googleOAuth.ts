@@ -7,6 +7,7 @@
  */
 import * as http from 'node:http';
 import * as https from 'node:https';
+import { getUpstreamRequestAgent } from './proxy/upstreamAgent';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 
 export const GOOGLE_AUTHORIZATION_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -63,6 +64,7 @@ function exchangeToken(parameters: URLSearchParams, signal: AbortSignal): Promis
       GOOGLE_TOKEN_URL,
       {
         method: 'POST',
+        agent: getUpstreamRequestAgent(GOOGLE_TOKEN_URL),
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           'Content-Length': Buffer.byteLength(body),

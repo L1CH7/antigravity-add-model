@@ -50,6 +50,7 @@ const circuitBreaker_1 = require("./circuitBreaker");
 const requestOptions_1 = require("./requestOptions");
 const modelUtils_1 = require("./modelUtils");
 const shared_1 = require("./shared");
+const upstreamAgent_1 = require("./upstreamAgent");
 const utils_1 = require("./translators/utils");
 const traceLog_1 = require("./traceLog");
 const electron_log_1 = __importDefault(require("electron-log"));
@@ -550,7 +551,10 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, cloud
                             method: 'POST',
                             headers,
                             rejectUnauthorized: !model.allowUnauthorized,
-                            agent: url.protocol === 'https:' ? keepAliveHttpsAgent : keepAliveHttpAgent,
+                            agent: (0, upstreamAgent_1.getUpstreamRequestAgent)(url, {
+                                rejectUnauthorized: !model.allowUnauthorized,
+                                fallbackAgent: url.protocol === 'https:' ? keepAliveHttpsAgent : keepAliveHttpAgent,
+                            }),
                         }, resolve);
                         request.once('socket', (socket) => {
                             socket.setNoDelay(true);

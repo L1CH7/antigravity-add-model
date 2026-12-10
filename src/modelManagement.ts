@@ -2,6 +2,7 @@ import * as http from 'node:http';
 import * as https from 'node:https';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { getUpstreamRequestAgent } from './proxy/upstreamAgent';
 import {
   ModelStore,
   ModelEntry,
@@ -82,6 +83,7 @@ export function requestJson(
         method: 'GET',
         headers: { Accept: 'application/json', ...headers },
         rejectUnauthorized: !allowUnauthorized,
+        agent: getUpstreamRequestAgent(url, { rejectUnauthorized: !allowUnauthorized }),
       },
       (res) => {
         const chunks: Buffer[] = [];
