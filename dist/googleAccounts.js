@@ -50,6 +50,7 @@ exports.resetGoogleAccountState = resetGoogleAccountState;
  */
 const http = __importStar(require("http"));
 const https = __importStar(require("https"));
+const upstreamAgent_1 = require("./proxy/upstreamAgent");
 const crypto_1 = require("crypto");
 class GoogleAccountError extends Error {
     constructor(message, status = 503) {
@@ -105,7 +106,7 @@ function checkedEndpoint(value, hosts) {
 }
 async function postJson(url, headers, body) {
     return new Promise((resolve, reject) => {
-        const request = (url.protocol === 'https:' ? https : http).request(url, { method: 'POST', headers: { ...headers, 'Content-Length': Buffer.byteLength(body) } }, (response) => {
+        const request = (url.protocol === 'https:' ? https : http).request(url, { method: 'POST', agent: (0, upstreamAgent_1.getUpstreamRequestAgent)(url), headers: { ...headers, 'Content-Length': Buffer.byteLength(body) } }, (response) => {
             let bytes = 0;
             const chunks = [];
             response.on('data', (chunk) => {

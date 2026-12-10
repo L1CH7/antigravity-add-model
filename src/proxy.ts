@@ -95,6 +95,7 @@ export { NATIVE_GOOGLE_MODELS, isNativeGoogleModelName } from './proxy/modelUtil
 // Custom request transport and model storage
 import { runCustomModelRequest, getProxyMetrics, stopCustomRequests } from './proxy/customRequest';
 import { fetchGoogleBuffer, forwardToGoogle, stopGoogleForwarder } from './proxy/googleForwarder';
+import { getUpstreamRequestAgent } from './proxy/upstreamAgent';
 import { readModelConfig, writeJsonAtomic, getCustomModelsPath } from './modelStore';
 import { getRequiredProxyPort, listenProxy } from './proxy/listen';
 
@@ -617,7 +618,7 @@ function downloadFileBuffer(url: string, authHeader: string): Promise<{ buffer: 
     const u = new URL(url);
     (u.protocol === 'https:' ? https : http).request({
       hostname: u.hostname, path: u.pathname + u.search,
-      method: 'GET', headers: { 'Authorization': authHeader }, timeout: 30000,
+      method: 'GET', headers: { 'Authorization': authHeader }, timeout: 30000, agent: getUpstreamRequestAgent(u),
     }, (res) => {
       if (res.statusCode !== 200) { reject(new Error('HTTP ' + res.statusCode)); return; }
       const rawCt = res.headers['content-type'];
@@ -906,6 +907,7 @@ function handleGetAvailableModelsProxy(
       'Content-Length': String(reqBody.length),
     },
     rejectUnauthorized: false,
+    agent: getUpstreamRequestAgent(lsParsed, { rejectUnauthorized: false }),
   };
 
   const sendFallbackModels = (reason: string) => {

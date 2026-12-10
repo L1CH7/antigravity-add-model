@@ -7,6 +7,7 @@
  */
 import * as http from 'http';
 import * as https from 'https';
+import { getUpstreamRequestAgent } from './proxy/upstreamAgent';
 import { createHash } from 'crypto';
 
 export interface GoogleAccount {
@@ -114,7 +115,7 @@ async function postJson(
   return new Promise((resolve, reject) => {
     const request = (url.protocol === 'https:' ? https : http).request(
       url,
-      { method: 'POST', headers: { ...headers, 'Content-Length': Buffer.byteLength(body) } },
+      { method: 'POST', agent: getUpstreamRequestAgent(url), headers: { ...headers, 'Content-Length': Buffer.byteLength(body) } },
       (response) => {
         let bytes = 0;
         const chunks: Buffer[] = [];

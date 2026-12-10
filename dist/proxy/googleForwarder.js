@@ -51,6 +51,7 @@ const https = __importStar(require("https"));
 const http2 = __importStar(require("http2"));
 const zlib = __importStar(require("zlib"));
 const electron_log_1 = __importDefault(require("electron-log"));
+const upstreamAgent_1 = require("./upstreamAgent");
 const DEFAULT_STREAM_TIMEOUT_MS = 900000;
 const DEFAULT_METADATA_TIMEOUT_MS = 60000;
 const DEFAULT_PING_INTERVAL_MS = 8000;
@@ -337,7 +338,9 @@ function attemptHttp1Fallback(opts, parsedUrl, timeoutMs, attempt) {
     const reqOptions = {
         method: req.method,
         headers: headers,
-        agent: isHttps ? keepAliveHttpsAgent : keepAliveHttpAgent,
+        agent: (0, upstreamAgent_1.getUpstreamRequestAgent)(parsedUrl, {
+            fallbackAgent: isHttps ? keepAliveHttpsAgent : keepAliveHttpAgent,
+        }),
         ...buildSocketConnectOptions(),
     };
     let settled = false;
@@ -578,7 +581,7 @@ function forwardToGoogle(opts) {
         : opts.metadataTimeoutMs ?? DEFAULT_METADATA_TIMEOUT_MS;
     const pingIntervalMs = opts.pingIntervalMs ?? DEFAULT_PING_INTERVAL_MS;
     const warmIdleMs = opts.warmIdleMs ?? DEFAULT_WARM_IDLE_MS;
-    if (parsedUrl.protocol === 'http:') {
+    if (parsedUrl.protocol === 'http:' || (0, upstreamAgent_1.resolveEnvProxyCandidates)(parsedUrl).length > 0) {
         attemptHttp1Fallback(opts, parsedUrl, timeoutMs, 0);
         return;
     }
@@ -601,7 +604,9 @@ function fetchViaHttp1Buffer(parsedUrl, opts, timeoutMs) {
         const req = (isHttps ? https : http).request(parsedUrl, {
             method: opts.method || 'GET',
             headers: headers,
-            agent: isHttps ? keepAliveHttpsAgent : keepAliveHttpAgent,
+            agent: (0, upstreamAgent_1.getUpstreamRequestAgent)(parsedUrl, {
+                fallbackAgent: isHttps ? keepAliveHttpsAgent : keepAliveHttpAgent,
+            }),
             ...buildSocketConnectOptions(),
         }, (res) => {
             const chunks = [];
@@ -734,7 +739,7 @@ function fetchGoogleBuffer(opts) {
     const protocol = opts.targetHost.startsWith('http://') || opts.targetHost.startsWith('https://') ? '' : 'https://';
     const parsedUrl = new URL(opts.path || '/', `${protocol}${opts.targetHost}`);
     const timeoutMs = opts.timeoutMs ?? 5000;
-    if (parsedUrl.protocol === 'http:') {
+    if (parsedUrl.protocol === 'http:' || (0, upstreamAgent_1.resolveEnvProxyCandidates)(parsedUrl).length > 0) {
         return fetchViaHttp1Buffer(parsedUrl, opts, timeoutMs);
     }
     return fetchViaHttp2Buffer(parsedUrl, opts, timeoutMs, 0);

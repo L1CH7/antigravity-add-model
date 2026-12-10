@@ -41,6 +41,7 @@ const http = __importStar(require("node:http"));
 const https = __importStar(require("node:https"));
 const fs = __importStar(require("node:fs"));
 const path = __importStar(require("node:path"));
+const upstreamAgent_1 = require("./proxy/upstreamAgent");
 const modelStore_1 = require("./modelStore");
 const providers_1 = require("./providers");
 const googleOAuth_1 = require("./googleOAuth");
@@ -72,6 +73,7 @@ function requestJson(urlValue, headers = {}, allowUnauthorized = false) {
             method: 'GET',
             headers: { Accept: 'application/json', ...headers },
             rejectUnauthorized: !allowUnauthorized,
+            agent: (0, upstreamAgent_1.getUpstreamRequestAgent)(url, { rejectUnauthorized: !allowUnauthorized }),
         }, (res) => {
             const chunks = [];
             let size = 0;

@@ -74,6 +74,7 @@ Object.defineProperty(exports, "isNativeGoogleModelName", { enumerable: true, ge
 // Custom request transport and model storage
 const customRequest_1 = require("./proxy/customRequest");
 const googleForwarder_1 = require("./proxy/googleForwarder");
+const upstreamAgent_1 = require("./proxy/upstreamAgent");
 const modelStore_1 = require("./modelStore");
 const listen_1 = require("./proxy/listen");
 const cryptoStore = __importStar(require("./cryptoStore"));
@@ -549,7 +550,7 @@ function downloadFileBuffer(url, authHeader) {
         const u = new URL(url);
         (u.protocol === 'https:' ? https : http).request({
             hostname: u.hostname, path: u.pathname + u.search,
-            method: 'GET', headers: { 'Authorization': authHeader }, timeout: 30000,
+            method: 'GET', headers: { 'Authorization': authHeader }, timeout: 30000, agent: (0, upstreamAgent_1.getUpstreamRequestAgent)(u),
         }, (res) => {
             if (res.statusCode !== 200) {
                 reject(new Error('HTTP ' + res.statusCode));
@@ -789,6 +790,7 @@ function handleGetAvailableModelsProxy(res, reqBody, lsUrl) {
             'Content-Length': String(reqBody.length),
         },
         rejectUnauthorized: false,
+        agent: (0, upstreamAgent_1.getUpstreamRequestAgent)(lsParsed, { rejectUnauthorized: false }),
     };
     const sendFallbackModels = (reason) => {
         if (res.headersSent)

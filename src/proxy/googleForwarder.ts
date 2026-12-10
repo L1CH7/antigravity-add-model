@@ -9,6 +9,7 @@ import * as https from 'https';
 import * as http2 from 'http2';
 import * as zlib from 'zlib';
 import log from 'electron-log';
+import { getUpstreamRequestAgent, resolveEnvProxyCandidates } from './upstreamAgent';
 
 export interface ForwardToGoogleOptions {
   req: http.IncomingMessage;
@@ -378,7 +379,9 @@ function attemptHttp1Fallback(
   const reqOptions: https.RequestOptions = {
     method: req.method,
     headers: headers as Record<string, string>,
-    agent: isHttps ? keepAliveHttpsAgent : keepAliveHttpAgent,
+    agent: getUpstreamRequestAgent(parsedUrl, {
+      fallbackAgent: isHttps ? keepAliveHttpsAgent : keepAliveHttpAgent,
+    }),
     ...(buildSocketConnectOptions() as https.RequestOptions),
   };
 
@@ -638,7 +641,7 @@ export function forwardToGoogle(opts: ForwardToGoogleOptions): void {
   const pingIntervalMs = opts.pingIntervalMs ?? DEFAULT_PING_INTERVAL_MS;
   const warmIdleMs = opts.warmIdleMs ?? DEFAULT_WARM_IDLE_MS;
 
-  if (parsedUrl.protocol === 'http:') {
+  if (parsedUrl.protocol === 'http:' || resolveEnvProxyCandidates(parsedUrl).length > 0) {
     attemptHttp1Fallback(opts, parsedUrl, timeoutMs, 0);
     return;
   }
@@ -670,7 +673,9 @@ function fetchViaHttp1Buffer(
       {
         method: opts.method || 'GET',
         headers: headers as Record<string, string>,
-        agent: isHttps ? keepAliveHttpsAgent : keepAliveHttpAgent,
+        agent: getUpstreamRequestAgent(parsedUrl, {
+          fallbackAgent: isHttps ? keepAliveHttpsAgent : keepAliveHttpAgent,
+        }),
         ...(buildSocketConnectOptions() as https.RequestOptions),
       },
       (res) => {
@@ -810,7 +815,7 @@ export function fetchGoogleBuffer(opts: FetchGoogleBufferOptions): Promise<Fetch
   const protocol = opts.targetHost.startsWith('http://') || opts.targetHost.startsWith('https://') ? '' : 'https://';
   const parsedUrl = new URL(opts.path || '/', `${protocol}${opts.targetHost}`);
   const timeoutMs = opts.timeoutMs ?? 5_000;
-  if (parsedUrl.protocol === 'http:') {
+  if (parsedUrl.protocol === 'http:' || resolveEnvProxyCandidates(parsedUrl).length > 0) {
     return fetchViaHttp1Buffer(parsedUrl, opts, timeoutMs);
   }
   return fetchViaHttp2Buffer(parsedUrl, opts, timeoutMs, 0);
